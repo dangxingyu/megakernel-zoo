@@ -113,13 +113,23 @@ def gpu_lock(label: str):
         waited = time.time() - t0
         if waited > 5:
             print(f"[mk] got the GPU after {waited / 60:.1f} min", flush=True)
-        holder_file.write_text(json.dumps({"agent": AGENT, "what": label[:200], "since": time.time(), "waited_s": round(waited)}))
+        holder_file.write_text(json.dumps({"agent": AGENT, "what": label[:200], "since": time.time(), "waited_s": round(waited), "pid": os.getpid()}))
         append_jsonl(SHARED / "gpu_log.jsonl", {"agent": AGENT, "what": label[:200], "start": time.time(), "waited_s": round(waited)})
         try:
             yield
         finally:
             holder_file.unlink(missing_ok=True)
             me.unlink(missing_ok=True)
+
+
+def alive(pid) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (ProcessLookupError, ValueError, TypeError):
+        return False
+    except PermissionError:
+        return True
 
 
 def git_head(ws: Path) -> str | None:
@@ -305,11 +315,16 @@ def who(_args) -> int:
     print(f"  team       {team}")
     try:
         h = json.loads((SHARED / "gpu_holder.json").read_text())
+        if "pid" in h and not alive(h["pid"]):
+            raise ValueError("stale")
         print(f"  gpu        {h['agent']} for {(time.time() - h['since']) / 60:.1f} min: {h['what'][:90]}")
     except (OSError, ValueError, KeyError):
         print("  gpu        free")
     for w in sorted((SHARED / "gpu_wait").glob("*.json")) if (SHARED / "gpu_wait").exists() else []:
         with contextlib.suppress(OSError, ValueError, KeyError):
+            if not alive(w.stem.rsplit("-", 1)[1]):  # a waiter that was killed while it waited
+                w.unlink(missing_ok=True)
+                continue
             d = json.loads(w.read_text())
             print(f"  waiting    {d['agent']} for {(time.time() - d['since']) / 60:.1f} min: {d['what'][:90]}")
     oc = open_claims()
