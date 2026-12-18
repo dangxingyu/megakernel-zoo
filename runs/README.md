@@ -35,3 +35,4 @@ results are in the top-level README.
 | [`s18-mini-b200-c2`](s18-mini-b200-c2/progress.md) | Inkling-2-Mini on GB200 | Score: `step_us_b1` (lower is better). Budget 12.0 agent-hours. 15 submissions so far, 14 valid. |
 | [`s18-mini-b200-c3`](s18-mini-b200-c3/progress.md) | Inkling-2-Mini on GB200 | Score: `http_step_us_b1` (lower is better). Budget 12.0 agent-hours. 15 submissions so far, 15 valid. |
 | [`s18-mini-b200-c4`](s18-mini-b200-c4/progress.md) | Inkling-2-Mini on GB200 | Score: `http_step_us_b1` (lower is better). Budget 12.0 agent-hours. 13 submissions so far, 13 valid. |
+| [`s19-mini-rtx4090-a1`](s19-mini-rtx4090-a1/progress.md) | Inkling-2-Mini on RTX 4090 | Score: `http_step_us_b1` (lower is better). Budget 12.0 agent-hours. 18 submissions, 17 valid. Serving measurements: [`serving.md`](s19-mini-rtx4090-a1/serving.md). |
