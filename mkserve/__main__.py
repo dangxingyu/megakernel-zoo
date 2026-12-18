@@ -39,7 +39,7 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-CARDS = (("H100", "h100"), ("GB200", "b200"), ("B200", "b200"))  # substring of nvidia-smi's name -> registry key
+CARDS = (("H100", "h100"), ("GB200", "b200"), ("B200", "b200"), ("RTX 4090", "rtx4090"), ("RTX 5090", "rtx5090"))  # substring of nvidia-smi's name -> registry key
 
 
 def detect_card() -> tuple[str | None, str]:

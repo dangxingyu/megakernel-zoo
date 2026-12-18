@@ -325,6 +325,22 @@
      }
     },
     "min_memory_gb": 36
+   },
+   "rtx4090": {
+    "default": "offline-a",
+    "engines": {
+     "offline-a": {
+      "track": "A",
+      "kind": "offline",
+      "source": "../engines/inkling-2-mini_rtx4090/offline-a",
+      "sha256": "fb629a0c0a34ccf7",
+      "from": "run s19-mini-rtx4090-a1, submission s0018 (the first line of api.py's docstring corrected: it named the B200)",
+      "max_batch": 8,
+      "max_context": 2048,
+      "what": "the B200 track-A engine ported to sm_89 (99 KB of shared memory, 128 blocks, table decode of NVFP4 / MXFP8, L2 evict_last prefetch of the next weights); the checkpoint's formats, expert inputs in BF16; 6.89 ms per token at batch 1 and 16.36 ms per step at batch 8 over HTTP (1.26x the bandwidth bound); greedy cohorts: requests of the same prompt length that arrive together decode together, a request that arrives while others decode waits for them, the prompt is fed one token per step (about 7 ms per prompt token); step mode: sampling works",
+      "verified": "2026-12-16: valid in the evaluator (every gate); 2026-12-18: 12 of 12 checks of scripts/mkserve_check.py on this card"
+     }
+    }
    }
   }
  }

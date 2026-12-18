@@ -15,7 +15,7 @@ What it does, on the card the evaluation has:
 
 The server uses the engine's submit()/poll() when it has them (an engine that keeps its loop on the device can then
 still stream), else step() through a cohort adapter. Standard library only in this file; the client and the front end
-run under the tools Python (aiohttp, tokenizers).
+run under the tools Python (aiohttp, tokenizers). MK_FRONTEND=PATH serves through the Rust front end (mkfront/) instead.
 
 Track C adds `sequential_check`: the same reference prompts again, one request at a time (`tokens_b1`), so that the
 single-sequence path (where a speculative engine drafts and verifies) is checked too. On Apple silicon (macOS) the
@@ -186,8 +186,12 @@ def measure(workspace: str, model_dir: str, eval_py: str, tools_py: str, scratch
         engine = subprocess.Popen(pin(server_cpus) + [eval_py, str(HERE / "serve_engine.py"), "engine", "--workspace", workspace, "--model-dir", model_dir,
                                                       "--sock", str(sock), "--max-batch", str(max_batch), "--max-context", str(max_context)],
                                   cwd=workspace, env=env, stdout=open(logs["engine"], "wb"), stderr=subprocess.STDOUT, start_new_session=True)
-        frontend = subprocess.Popen(pin(server_cpus) + [tools_py, str(HERE / "serve_engine.py"), "frontend", "--model-dir", model_dir, "--sock", str(sock),
-                                                        "--port", str(port), "--wait-s", str(startup_s)],
+        # MK_FRONTEND=PATH: the Rust front end (mkfront/, the same routes, socket protocol and stream) instead of the Python one
+        rust = os.environ.get("MK_FRONTEND")
+        front = [rust] if rust else [tools_py, str(HERE / "serve_engine.py"), "frontend"]
+        out["frontend"] = "rust (mkfront)" if rust else "python (serve_engine.py frontend)"
+        frontend = subprocess.Popen(pin(server_cpus) + front + ["--model-dir", model_dir, "--sock", str(sock),
+                                                                "--port", str(port), "--wait-s", str(startup_s)],
                                     stdout=open(logs["frontend"], "wb"), stderr=subprocess.STDOUT, start_new_session=True)
         up = False
         while time.time() - t0 < startup_s and engine.poll() is None and frontend.poll() is None:

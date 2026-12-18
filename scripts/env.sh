@@ -36,7 +36,7 @@ env_report() {
 mk_hw() {
   if [ -n "${MK_HW:-}" ]; then echo "$MK_HW" | tr 'A-Z' 'a-z'; return; fi
   case "$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1 | tr 'A-Z' 'a-z')" in
-    *h100*) echo h100 ;; *b200*) echo b200 ;; *) echo h100 ;;
+    *h100*) echo h100 ;; *b200*) echo b200 ;; *"rtx 4090"*) echo rtx4090 ;; *"rtx 5090"*) echo rtx5090 ;; *) echo h100 ;;
   esac
 }
 

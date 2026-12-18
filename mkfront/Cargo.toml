@@ -1,0 +1,18 @@
+[package]
+name = "mkfront"
+version = "0.1.0"
+edition = "2021"
+description = "Rust front end for a megakernel engine: OpenAI streaming /v1/completions over the engine process's Unix socket (drop-in for eval/serve_engine.py frontend)"
+
+[dependencies]
+axum = "0.7"
+bytes = "1"
+serde_json = "1"
+tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time"] }
+tokio-stream = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

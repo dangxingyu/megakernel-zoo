@@ -56,7 +56,7 @@ def drive(engine, requests: list[dict], open_loop: bool, drain_s: float, poll_sl
                for r in requests}
     t0 = time.perf_counter()
     last_arrival = pending[-1]["at"] if (pending and open_loop) else 0.0
-    index, running, poll_calls, poll_max = 0, 0, 0, 0.0
+    index, running, poll_calls, poll_max, foreign = 0, 0, 0, 0.0, 0
     deadline = None
     while True:
         now = time.perf_counter() - t0
@@ -76,7 +76,10 @@ def drive(engine, requests: list[dict], open_loop: bool, drain_s: float, poll_sl
         poll_calls += 1
         poll_max = max(poll_max, b - a)
         for rid, tokens, finished in events:
-            rec = records[rid]
+            rec = records.get(rid)
+            if rec is None:  # a request of an earlier phase that the engine had not finished: not this phase's record
+                foreign += len(tokens)
+                continue
             rec["tokens"].extend(int(t) for t in tokens)
             rec["token_times"].extend([b - t0] * len(tokens))
             if finished and not rec["finished"]:
@@ -91,7 +94,7 @@ def drive(engine, requests: list[dict], open_loop: bool, drain_s: float, poll_sl
         if not events:
             time.sleep(poll_sleep)
     return {"records": list(records.values()), "wall_s": time.perf_counter() - t0, "poll_calls": poll_calls,
-            "poll_max_ms": poll_max * 1e3, "last_arrival_s": last_arrival}
+            "poll_max_ms": poll_max * 1e3, "last_arrival_s": last_arrival, "foreign_tokens": foreign}
 
 
 def main() -> int:

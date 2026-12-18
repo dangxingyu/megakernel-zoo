@@ -12,7 +12,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](pyproject.toml)
 [![CUDA](https://img.shields.io/badge/CUDA-13.x-76B900.svg?logo=nvidia&logoColor=white)](#installation)
-[![GPUs](https://img.shields.io/badge/GPU-H100_%7C_B200-76B900.svg)](#supported-models)
+[![GPUs](https://img.shields.io/badge/GPU-H100_%7C_B200_%7C_RTX_4090-76B900.svg)](#supported-models)
 [![Blog](https://img.shields.io/badge/Blog-A_Megakernel_per_Model-1f5db8.svg)](https://dangxingyu.github.io/megakernel/)
 
 [Blog post](https://dangxingyu.github.io/megakernel/) | [Benchmark data](https://dangxingyu.github.io/megakernel/full.html) | [Quick start](#quick-start) | [Benchmarks](#benchmarks) | [Build your own engine](#build-your-own-engine) | [Contributing](CONTRIBUTING.md)
@@ -47,6 +47,13 @@ evaluator and benchmark suite, and the tooling to run the same kind of optimizat
 
 ## News
 
+- **2026-12-18** Inkling-2-Mini on a consumer card: a track-A engine for one RTX 4090 (24 GB, sm_89), ported from the
+  B200 engine by a 12-hour run: 6.89 ms per token with one sequence and 16.36 ms per step with eight, over HTTP
+  (1.26× the card's bandwidth bound; vLLM and SGLang do not run this checkpoint on sm_89). It decodes steadily only: a
+  prompt is fed one token per step, and on the request trace no request meets the service levels
+  ([serving measurements](runs/s19-mini-rtx4090-a1/serving.md)). Also: [`mkfront`](mkfront), the HTTP front end in Rust
+  (byte-identical streams; it is not where an engine's time goes), and `autoresearch/launch_swarm.sh`: several agents on
+  one run, with a shared board, messages, claims, memory, git branches and a queue for the one GPU.
 - **2026-11-22** A faster track-C engine for Inkling-2-Mini: its draft head now runs inside the track-A megakernel,
   1.26 ms per token with one sequence (was 1.53) and 0.80 ms on natural text (was 1.02), 1.24× and 1.09× vLLM with
   DSpark; at 8 sequences it decodes like track A (5.08 ms, was 6.30). Records of three more runs in `runs/`.
@@ -89,6 +96,7 @@ evaluator and benchmark suite, and the tooling to run the same kind of optimizat
 | [openai/gpt-oss-120b](https://huggingface.co/openai/gpt-oss-120b) | 116.8 B, MoE (128 experts per layer, MXFP4 experts) | 1 × B200 | track A, track B | – |
 | [thinkingmachines/Inkling-2-Small](https://huggingface.co/thinkingmachines/Inkling-2-Small) | 594 B, MoE (384 experts per layer, 4-bit experts) | 4 × B200 | track A, track B | track A |
 | [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | 26.2 B, MoE (128 experts per layer, 4-bit experts; 12 of its 24 layers run three times per token) | 1 × B200 | track A, track B, track C | – |
+| [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | (the same) | 1 × RTX 4090 | track A | – |
 
 **Track A** keeps the checkpoint's weights, number formats and data flow, and changes only how the computation is
 organized on the GPU. **Track B** may additionally change how the model is stored and what is precomputed at load time,
@@ -326,7 +334,14 @@ a shell can drive it. The prompts state the goal, the rules and the two tracks; 
 - [`autoresearch/tools`](autoresearch/tools): `mkprof` (phase timings inside a persistent kernel, which a profiler sees
   as one kernel), `bitcheck.py` (are two builds the same function, bit for bit?) and `weights_census.py` (exact
   statistics of a checkpoint's weights).
-- [`runs/`](runs): every submission of our 29 runs (source, hypothesis, score) and the agents' notes, as worked examples.
+- [`runs/`](runs): every submission of our 30 runs (source, hypothesis, score) and the agents' notes, as worked examples.
+
+On a consumer card, `autoresearch/launch_rtx.sh RUN rtx4090|rtx5090` runs the same loop unattended (the agent is resumed
+while the board has time). `autoresearch/launch_swarm.sh` puts several agents on one run (`AGENTS="name:model ..."`):
+each works in its own git clone of the run's repository and they share one board, a message channel (`mk post`,
+`mk inbox`), claims on experiments (`mk claim`), a memory of measured facts (`mk remember`) and the GPU, which they reach
+only through one queue (`mk gpu -- CMD`, `mk submit`); the launcher stops them when the Claude weekly usage reported in
+their logs reaches `STOP_AT`.
 
 For a model that is not in Hugging Face `transformers`, a reference implementation has to be written first;
 [`eval/inkling2_ref.py`](eval/inkling2_ref.py) is the one for Inkling-2-Small and Inkling-2-Mini. To add an engine to
@@ -337,6 +352,7 @@ this repository, see [CONTRIBUTING.md](CONTRIBUTING.md).
 ```
 engines/        one directory per engine: CUDA source, build script, Python binding (engine/api.py)   engines/README.md
 mkserve/        OpenAI-compatible server and the engine registry (registry.json)
+mkfront/        the HTTP front end of eval/serve_engine.py in Rust (MK_FRONTEND)
 eval/           evaluator, reference builder, benchmark client, extended checks                     eval/README.md
 scripts/        environment setup, same-GPU comparison, server tests, check_engine.py
 baselines/      how the general engines were installed and launched

@@ -49,6 +49,11 @@ CARDS = {
              "hbm_source": "vendor peak for HBM3 as used by ForgeMegakernel; our microbenchmark reads 3085 GB/s"},
     "b200": {"gpu": "NVIDIA B200 (GB200 node)", "request": "1 × B200", "hbm_gb_s": 8000.0, "memory_gb": 198.7, "sms": None, "arch": "aarch64",
              "hbm_source": "derived from NVIDIA's GB200 system figures (16 TB/s for two cards); not measured"},
+    # Consumer cards: vendor peak bandwidth (GDDR6X 384-bit 21 Gb/s; GDDR7 512-bit 28 Gb/s), not measured by us.
+    "rtx4090": {"gpu": "NVIDIA GeForce RTX 4090 24GB GDDR6X", "request": "1 x RTX 4090", "hbm_gb_s": 1008.0, "memory_gb": 25.3, "sms": 128,
+                "arch": "x86_64", "eval_timeout_scale": 3, "hbm_source": "vendor peak (384-bit GDDR6X at 21 Gb/s); not measured"},
+    "rtx5090": {"gpu": "NVIDIA GeForce RTX 5090 32GB GDDR7", "request": "1 x RTX 5090", "hbm_gb_s": 1792.0, "memory_gb": 34.2, "sms": 170,
+                "arch": "x86_64", "eval_timeout_scale": 3, "hbm_source": "vendor peak (512-bit GDDR7 at 28 Gb/s); not measured"},
     # A whole node as the target (the engine owns every card): the figures are the sum over its cards.
     "b200x4": {"gpu": "4 x NVIDIA B200 (one GB200 node)", "request": "4 × B200", "hbm_gb_s": 4 * 8000.0, "memory_gb": 4 * 198.7,
                "sms": None, "arch": "aarch64", "cards": 4,
@@ -94,6 +99,9 @@ def hw_of_gpu_name(name: str) -> str | None:
     if "apple" in low:  # Apple silicon: the chip's name ("Apple M5 Max") -> "m5max", when CARDS has it
         tag = "".join(low.replace("apple", "").split())
         return tag if tag in CARDS else None
+    for tag in ("rtx4090", "rtx5090"):  # "NVIDIA GeForce RTX 4090"
+        if tag[:3] + " " + tag[3:] in low:
+            return tag
     return "h100" if "h100" in low else "b200" if ("b200" in low or "gb200" in low) else None
 
 
