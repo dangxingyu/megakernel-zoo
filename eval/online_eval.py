@@ -26,6 +26,8 @@ Headline: the share of the replay's requests that meet the service levels (TTFT 
 tokens <= 0.1 s) at the standard rate (nominal 2 req/s, 120 s): higher is better. TTFT, time between tokens and
 the longest stall are reported next to the general engines' numbers on the same requests.
 Timing: in process (no HTTP, no detokenization); a token's time is when poll() first returned it.
+An engine with a smaller batch or context (a consumer card) is run with --max-batch / --max-context and the trace's
+inputs and outputs cut to fit (--max-input-tokens / --max-output-tokens).
 """
 
 from __future__ import annotations
@@ -129,6 +131,8 @@ def main() -> int:
     parser.add_argument("--duration-s", type=float, default=120.0)
     parser.add_argument("--max-input-tokens", type=int, default=32768)
     parser.add_argument("--max-output-tokens", type=int, default=1024)
+    parser.add_argument("--max-batch", type=int, default=64, help="Engine(max_batch=...) in the online run")
+    parser.add_argument("--max-context", type=int, default=34816, help="Engine(max_context=...) in the online run")
     parser.add_argument("--model-dir", default=os.environ.get("MK_MODEL_DIR"))
     parser.add_argument("--ref", default=os.environ.get("MK_REF_DIR") or _SETUP.get("ref"))
     parser.add_argument("--trace", default=os.environ.get("MK_TRACE") or _SETUP.get("trace"))
@@ -183,7 +187,8 @@ def main() -> int:
             "reference_new_tokens": T - P}
     (scratch / "plan.json").write_text(json.dumps(plan))
     done = subprocess.run([args.python, str(HERE / "_online_runner.py"), "--workspace", workspace, "--model-dir", args.model_dir,
-                           "--plan", str(scratch / "plan.json"), "--out", str(scratch / "online.json")],
+                           "--plan", str(scratch / "plan.json"), "--out", str(scratch / "online.json"),
+                           "--max-batch", str(args.max_batch), "--max-context", str(args.max_context)],
                           capture_output=True, text=True, timeout=3600, cwd=workspace)
     if done.returncode != 0 or not (scratch / "online.json").exists():
         result["gates"]["online_run"] = {"pass": False, "rc": done.returncode, "tail": (done.stdout + done.stderr)[-2500:]}
